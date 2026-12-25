@@ -1,0 +1,257 @@
+[
+ {
+  "text": "City Lab Patient Name Complete Blood Count Hemoglobin 11.2 g/dL Total WBC Count 7500 Platelet Count 2.5 lakh RBC 4.1",
+  "label": "BLOOD_COUNT",
+  "active": [
+   34,
+   126,
+   154,
+   205,
+   213,
+   236,
+   278,
+   304
+  ]
+ },
+ {
+  "text": "Lipid Profile Total Cholesterol 240 mg/dL HDL Cholesterol 38 LDL Cholesterol 160 Triglycerides 210",
+  "label": "LIPID",
+  "active": [
+   53,
+   122,
+   158,
+   164,
+   278,
+   282
+  ]
+ },
+ {
+  "text": "Liver Function Test Bilirubin Total 1.8 SGOT (AST) 65 SGPT (ALT) 80 Alkaline Phosphatase 110 Albumin 4.1",
+  "label": "LIVER",
+  "active": [
+   5,
+   7,
+   10,
+   27,
+   31,
+   166,
+   209,
+   255,
+   256,
+   269,
+   278
+  ]
+ },
+ {
+  "text": "Renal profile. Blood Urea 58 mg/dl Serum Creatinine 1.9 Uric Acid 8.1 eGFR 42",
+  "label": "KIDNEY",
+  "active": [
+   34,
+   69,
+   85,
+   242,
+   254,
+   294,
+   295
+  ]
+ },
+ {
+  "text": "Thyroid stimulating hormone TSH 8.2 uIU/mL Total T3 1.1 Total T4 7.6",
+  "label": "THYROID",
+  "active": [
+   133,
+   265,
+   266,
+   273,
+   278,
+   286
+  ]
+ },
+ {
+  "text": "Fasting Blood Sugar 148 mg/dL Post Prandial Blood Sugar 220 HbA1c 7.8 %",
+  "label": "DIABETES",
+  "active": [
+   34,
+   92,
+   118,
+   218,
+   263
+  ]
+ },
+ {
+  "text": "Cardiac markers Troponin I High Sensitive 12 ng/L NT-proBNP 320 pg/mL CK-MB 3.1",
+  "label": "HEART",
+  "active": [
+   45,
+   55,
+   130,
+   175,
+   176,
+   221,
+   285
+  ]
+ },
+ {
+  "text": "Vitamin B12 210 pg/mL Vitamin D 25-Hydroxy 18 ng/mL Folate 6.2",
+  "label": "VITAMINS",
+  "active": [
+   28,
+   98,
+   137,
+   301
+  ]
+ },
+ {
+  "text": "Serum Calcium 9.4 mg/dL Phosphorus 3.6 Magnesium 2.0",
+  "label": "VITAMINS",
+  "active": [
+   42,
+   172,
+   211,
+   254
+  ]
+ },
+ {
+  "text": "Iron Studies Serum Iron 45 ug/dL TIBC 410 Transferrin Saturation 11 % Ferritin 8",
+  "label": "IRON",
+  "active": [
+   94,
+   149,
+   251,
+   254,
+   276,
+   280
+  ]
+ },
+ {
+  "text": "Hormone assay FSH 6.1 mIU/mL LH 5.4 Prolactin 14.2 Estradiol 48",
+  "label": "HORMONES",
+  "active": [
+   91,
+   101,
+   133,
+   162,
+   224
+  ]
+ },
+ {
+  "text": "C-Reactive Protein CRP 14 mg/L Rheumatoid Factor 22 IU/mL Anti CCP 9",
+  "label": "INFLAMMATION",
+  "active": [
+   48,
+   70,
+   226,
+   238,
+   246
+  ]
+ },
+ {
+  "text": "Coagulation profile Prothrombin Time 13.2 sec INR 1.1 aPTT 31 sec",
+  "label": "COAGULATION",
+  "active": [
+   23,
+   58,
+   145,
+   227
+  ]
+ },
+ {
+  "text": "Serum Amylase 88 U/L Serum Lipase 41 U/L LDH 190",
+  "label": "ENZYMES",
+  "active": [
+   14,
+   157,
+   163,
+   254
+  ]
+ },
+ {
+  "text": "Tumour markers CEA 2.1 ng/mL CA 125 18 U/mL AFP 3.4",
+  "label": "TUMOR_MARKERS",
+  "active": [
+   2,
+   38,
+   49,
+   175,
+   288
+  ]
+ },
+ {
+  "text": "Prostate Specific Antigen PSA Total 1.9 ng/mL",
+  "label": "TUMOR_MARKERS",
+  "active": [
+   18,
+   225,
+   228,
+   259,
+   278
+  ]
+ },
+ {
+  "text": "Urine Routine Examination Colour pale yellow Specific Gravity 1.015 Pus Cells 2-3 Epithelial Cells Nitrite negative",
+  "label": "URINE",
+  "active": [
+   62,
+   88,
+   111,
+   194,
+   232,
+   247,
+   259,
+   298
+  ]
+ },
+ {
+  "text": "Dengue NS1 Antigen Negative Dengue IgG IgM Non Reactive",
+  "label": "INFECTION",
+  "active": [
+   18,
+   75,
+   139,
+   140,
+   198,
+   238
+  ]
+ },
+ {
+  "text": "HBsAg Non Reactive HIV I and II Non Reactive HCV antibody Non Reactive",
+  "label": "INFECTION",
+  "active": [
+   17,
+   119,
+   121,
+   131,
+   238
+  ]
+ },
+ {
+  "text": "Order receipt cast iron pan Amount 1,200 Shipping 80 Total price 1,280",
+  "label": "OTHER",
+  "active": [
+   13,
+   149,
+   201,
+   220,
+   239,
+   257,
+   278
+  ]
+ },
+ {
+  "text": "Invoice no 4432 Bill to Acme Amount due 4,300 GST 18% Subtotal Payment within 30 days",
+  "label": "OTHER",
+  "active": [
+   13,
+   83,
+   112,
+   148,
+   206,
+   262
+  ]
+ },
+ {
+  "text": "The quick brown fox jumps over the lazy dog",
+  "label": "OTHER",
+  "active": []
+ }
+]
