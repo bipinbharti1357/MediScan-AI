@@ -55,6 +55,7 @@ All paths are under `app/src/main/java/com/example/mediscanai/`.
 | `model/Report.kt` | Saved report, parameter, reference range, status, analysis, dashboard and trend models |
 | `model/Person.kt` | A person reports belong to, and who is shown now |
 | `model/Draft.kt` | The report being scanned: pages, OCR lines, extracted values, reasons to review |
+| `model/Backup.kt` | Outcome of a restore |
 | `model/Settings.kt` | App settings and their defaults |
 | `model/Numbers.kt` | Parsing and formatting of lab numbers |
 | `model/WordResult.kt` | Worded results (Negative, Reactive, 1+) and microscope counts (2-3) |
@@ -70,7 +71,7 @@ All paths are under `app/src/main/java/com/example/mediscanai/`.
 | `analysis/SummaryGenerator.kt` | Interface for the report summary |
 | `analysis/OnDeviceSummaryGenerator.kt` | Rule-based implementation of the summary |
 | `analysis/ReportTypeResolver.kt` | Picks the report type from the tests found and the classifier's suggestion |
-| `repository/Repositories.kt` | Interfaces: reports, people, draft, OCR, classifier, settings |
+| `repository/Repositories.kt` | Interfaces: reports, people, backups, draft, OCR, classifier, settings |
 | `usecase/ExtractReportUseCase.kt` | OCR → rows → parameters, with progress |
 | `usecase/AnalyzeAndSaveReportUseCase.kt` | Evaluates reviewed values, builds the summary, saves |
 | `usecase/PeopleUseCases.kt` | Everyone and the active person; choosing the active person |
@@ -94,6 +95,9 @@ All paths are under `app/src/main/java/com/example/mediscanai/`.
 | `repository/DraftRepositoryImpl.kt` | The current scan |
 | `repository/Mappers.kt` | Entity ↔ domain model conversion |
 | `repository/PageImages.kt` | Page image helper |
+| `backup/BackupCrypto.kt` | Password-encrypted file container |
+| `backup/BackupCodec.kt` | Reports and people as JSON |
+| `backup/BackupRepositoryImpl.kt` | Writes and restores backup files |
 | `security/KeyVault.kt` | Encryption keys protected by Android Keystore |
 | `security/EncryptedPageStore.kt` | Encrypted page image files |
 | `settings/SettingsRepositoryImpl.kt` | Settings in DataStore |
@@ -129,6 +133,7 @@ Model files are in `app/src/main/assets/ml/`.
 | `report` | `ParameterScreen.kt`: one test and its trend | `ParameterViewModel` |
 | `history` | `HistoryScreen.kt`: search and delete | `HistoryViewModel` |
 | `people` | `PeopleScreen.kt`: manage people, and the switcher in the top bar | `PeopleViewModel` |
+| `backup` | `BackupScreen.kt`: save and restore a backup | `BackupViewModel` |
 | `settings` | `SettingsScreen.kt`: Settings, Privacy and Disclaimer | `SettingsViewModel` |
 
 Shared UI:
@@ -167,7 +172,7 @@ Analysis             Summary, Parameter details
 
 ```
 Splash ─► Onboarding (first launch) ─► Home
-Bottom bar: Home | Reports | Settings ─► Privacy
+Bottom bar: Home | Reports | Settings ─► Privacy, Backup
 Home, Reports, Settings or Review ─► People
 Home ─► Upload or Camera ─► Preview ─► Processing ─► Review ─► Analysis
 Analysis ─► Summary, Parameter
@@ -195,10 +200,12 @@ Deleting a report also deletes its parameters and analysis.
 | `test/.../domain/ParsingSupportTest.kt` | Parsing helpers |
 | `test/.../domain/AnalysisTest.kt` | Status rules and summary |
 | `test/.../data/DataTest.kt` | Data layer logic |
+| `test/.../data/BackupTest.kt` | Backup encryption and contents |
 | `test/.../ml/MlTest.kt` | ML helpers |
 | `test/.../presentation/ViewModelTest.kt` | ViewModels |
 | `test/.../Fakes.kt` | Fake repositories shared by the tests |
 | `androidTest/.../OnDevicePipelineTest.kt` | PDF, OCR, encryption and classifier on a device |
+| `androidTest/.../BackupRestoreTest.kt` | Backing up and restoring on a device |
 | `androidTest/.../MigrationTest.kt` | Database migrations 1 → 2 → 3 → 4 |
 
 ## Where to change things
@@ -212,7 +219,7 @@ Deleting a report also deletes its parameters and analysis.
 | Change summary wording | `OnDeviceSummaryGenerator.kt` |
 | Use a different summary engine | Implement `SummaryGenerator`, bind it in `AppModule.kt` |
 | Add a screen | New screen and ViewModel, `Routes.kt`, `MediScanNavHost.kt` |
-| Change the database | `Entities.kt`, version in `MediScanDatabase.kt`, `Migrations.kt`, `MigrationTest` |
+| Change the database | `Entities.kt`, version in `MediScanDatabase.kt`, `Migrations.kt`, `MigrationTest`, `BackupCodec.kt` |
 | Add a setting | `model/Settings.kt`, `SettingsRepositoryImpl.kt`, `SettingsScreen.kt` |
 | Change colours | `Theme.kt` |
 | Change file limits | `DocumentDataSource.kt` |

@@ -12,6 +12,7 @@ import com.example.mediscanai.domain.model.Person
 import com.example.mediscanai.domain.model.ReportDraft
 import com.example.mediscanai.domain.model.ReportFilter
 import com.example.mediscanai.domain.model.ReportSummaryItem
+import com.example.mediscanai.domain.model.RestoreSummary
 import com.example.mediscanai.domain.model.TrendPoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,14 @@ interface PeopleRepository {
     suspend fun rename(id: Long, name: String)
     /** Refuses to remove the last person, or one who still has reports. */
     suspend fun delete(id: Long)
+}
+
+/** Password-protected backup files. Targets and sources are document URIs chosen by the user. */
+interface BackupRepository {
+    /** @return number of reports in the backup */
+    suspend fun export(target: String, password: String): Int
+    /** Adds what is missing and never removes or changes saved reports. Either everything is added or nothing. */
+    suspend fun restore(source: String, password: String): RestoreSummary
 }
 
 /** The report currently being scanned. Files are temporary until the report is saved. */

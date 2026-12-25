@@ -16,6 +16,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.mediscanai.presentation.backup.BackupScreen
 import com.example.mediscanai.presentation.capture.CameraScreen
 import com.example.mediscanai.presentation.capture.PreviewScreen
 import com.example.mediscanai.presentation.capture.ProcessingScreen
@@ -109,11 +110,13 @@ fun MediScanNavHost(onboarded: Boolean?, onOnboardingDone: () -> Unit) {
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onPeople = { go(Routes.PEOPLE) },
+                onBackup = { go(Routes.BACKUP) },
                 onPrivacy = { go(Routes.PRIVACY) },
                 bottomBar = { BottomBar(TopLevel.SETTINGS, nav) },
             )
         }
         composable(Routes.PEOPLE) { PeopleScreen(back) }
+        composable(Routes.BACKUP) { BackupScreen(back) }
         composable(Routes.PRIVACY) { PrivacyScreen(back) }
 
         composable(Routes.UPLOAD) {

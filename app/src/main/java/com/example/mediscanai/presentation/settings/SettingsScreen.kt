@@ -42,6 +42,7 @@ import com.example.mediscanai.presentation.components.NoticeCard
 @Composable
 fun SettingsScreen(
     onPeople: () -> Unit,
+    onBackup: () -> Unit,
     onPrivacy: () -> Unit,
     bottomBar: @Composable () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
@@ -59,6 +60,11 @@ fun SettingsScreen(
                 Text("People", style = MaterialTheme.typography.titleMedium)
                 Text("Keep reports of different family members separate.", style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onPeople, Modifier.fillMaxWidth()) { Text("Manage people") }
+            }
+            AppCard {
+                Text("Backup", style = MaterialTheme.typography.titleMedium)
+                Text("Without a backup, reports are lost with the phone.", style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onBackup, Modifier.fillMaxWidth()) { Text("Back up or restore") }
             }
             AppCard {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
@@ -94,7 +100,7 @@ fun SettingsScreen(
     }
     if (confirmDelete) {
         ConfirmDialog(
-            "Delete all reports?", "Every report, summary, note and page image, for every person, will be permanently deleted. There is no backup. The list of people is kept.", "Delete all",
+            "Delete all reports?", "Every report, summary, note and page image, for every person, will be permanently deleted. Only a backup file you saved can bring them back. The list of people is kept.", "Delete all",
             onConfirm = { viewModel.onEvent(SettingsEvent.DeleteAllData) }, onDismiss = { confirmDelete = false },
         )
     }
@@ -137,7 +143,8 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 "The app has no internet permission, so it cannot upload your reports.",
                 "Saved results, people's names and page images are encrypted with a key protected by your device.",
                 "Unsaved scans are temporary and are removed the next time you add a report.",
-                "Reports are not included in device backups. If you uninstall the app or lose the device, they are gone.",
+                "Reports are not included in device backups. If you uninstall the app or lose the device, only a backup file you saved can bring them back.",
+                "Backup files are encrypted with your password. If you save one to a cloud drive, that service stores the encrypted file.",
                 "You can delete one report or all reports at any time.",
             )
             NoticeCard("The camera is used only while the scan screen is open.", icon = Icons.Outlined.Lock)

@@ -21,7 +21,8 @@ abstract class MediScanDatabase : RoomDatabase() {
         const val NAME = "mediscan.db"
 
         /** The person every report belonged to before version 4, and the first one in a new database. */
-        internal const val ADD_FIRST_PERSON = "INSERT INTO people (id, name) VALUES (1, 'Me')"
+        internal const val FIRST_PERSON = "Me"
+        internal const val ADD_FIRST_PERSON = "INSERT INTO people (id, name) VALUES (1, '$FIRST_PERSON')"
 
         /** Must be added to every builder: the app relies on there being at least one person. */
         val ON_CREATE = object : Callback() {

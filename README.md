@@ -19,6 +19,7 @@ See [CODE_STRUCTURE.md](CODE_STRUCTURE.md) for the package layout, main flow and
 - Plain-language summary with questions to ask a doctor
 - Separate reports, dashboard and trends for each family member
 - Dashboard, searchable history, trend charts and personal notes
+- Password-encrypted backup to a file, and restore on another phone
 - Encrypted storage, screenshot blocking, light and dark themes
 
 ## Tech stack
@@ -62,8 +63,9 @@ scan a report in a release build. APKs built with `-Pandroid.injected.build.abi`
 - **Nothing leaves the device.** The manifest removes the INTERNET permission and ML Kit's telemetry upload.
 - **People are never mixed.** Every report belongs to one person, chosen on the review screen. Someone who still has
   reports can't be removed.
+- **Restoring only adds.** It never removes or changes saved reports, and a failed restore changes nothing.
 - **Encrypted at rest.** Random keys wrapped by Android Keystore protect the database (SQLCipher) and page images
-  (AES-GCM). Backups are off. Pages of an unsaved scan are plain files in the app's private cache until saved,
+  (AES-GCM). Android's own backups are off. Pages of an unsaved scan are plain files in the app's private cache until saved,
   discarded, or replaced.
 
 ## The classifier
@@ -79,6 +81,12 @@ LiteRT has no 32-bit x86 library, so on those emulators the app runs without the
 `OnDeviceSummaryGenerator` is rule-based, not a language model. To use an LLM, bind another `SummaryGenerator`
 in `BindingsModule`. A cloud model would need the INTERNET permission back, explicit user consent per upload,
 and changes to the privacy texts.
+
+## Backups
+
+A `.mediscan` file is encrypted with a key made from the user's password (PBKDF2-SHA256, AES-256-GCM in chunks). A
+forgotten password can't be recovered. Backups already made must stay readable, so when a field is added to the
+database, add it to `BackupCodec` with a default for older files, and extend `BackupTest`.
 
 ## Database changes
 

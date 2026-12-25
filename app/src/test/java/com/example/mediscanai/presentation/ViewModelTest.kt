@@ -1,5 +1,6 @@
 package com.example.mediscanai.presentation
 
+import com.example.mediscanai.FakeBackupRepository
 import com.example.mediscanai.FakeClassifier
 import com.example.mediscanai.FakeDraftRepository
 import com.example.mediscanai.FakeOcr
@@ -30,6 +31,8 @@ import com.example.mediscanai.domain.usecase.ObservePeopleUseCase
 import com.example.mediscanai.domain.usecase.ObserveTrendUseCase
 import com.example.mediscanai.domain.usecase.SearchReportsUseCase
 import com.example.mediscanai.domain.usecase.SelectPersonUseCase
+import com.example.mediscanai.presentation.backup.BackupEvent
+import com.example.mediscanai.presentation.backup.BackupViewModel
 import com.example.mediscanai.presentation.capture.CaptureEffect
 import com.example.mediscanai.presentation.capture.CaptureEvent
 import com.example.mediscanai.presentation.capture.CaptureViewModel
@@ -292,6 +295,30 @@ class ViewModelTest {
         assertEquals("Me", vm.state.value.people!!.active.name)
         vm.onEvent(PeopleEvent.Add("Dad"))
         assertEquals(listOf("Me", "Dad"), vm.state.value.people!!.all.map { it.name })
+    }
+
+    @Test fun `backup needs a password and a place, and explains the outcome`() {
+        val backups = FakeBackupRepository()
+        val vm = BackupViewModel(backups)
+        vm.onEvent(BackupEvent.PasswordChosen("secret123"))
+        vm.onEvent(BackupEvent.TargetPicked(null)) // cancelled
+        vm.onEvent(BackupEvent.TargetPicked("file")) // password was dropped
+        assertTrue(backups.calls.isEmpty())
+        assertEquals(AppError.Unknown().userMessage, vm.state.value.error)
+
+        vm.onEvent(BackupEvent.PasswordChosen("secret123"))
+        vm.onEvent(BackupEvent.TargetPicked("file"))
+        assertEquals("Backup saved with 1 report.", vm.state.value.result)
+
+        vm.onEvent(BackupEvent.SourcePicked("file"))
+        backups.error = AppError.BackupLocked()
+        vm.onEvent(BackupEvent.Restore("wrong"))
+        assertEquals(AppError.BackupLocked().userMessage, vm.state.value.error)
+        backups.error = null
+        vm.onEvent(BackupEvent.SourcePicked("file"))
+        vm.onEvent(BackupEvent.Restore("secret123"))
+        assertEquals("3 reports restored. 1 report already on this device.", vm.state.value.result)
+        assertEquals(listOf("export file secret123", "restore file wrong", "restore file secret123"), backups.calls)
     }
 
     @Test fun `trend never mixes units`() = runTest {

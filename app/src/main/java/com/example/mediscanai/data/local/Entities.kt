@@ -99,6 +99,11 @@ data class ReportSummaryRow(
     val abnormalCount: Int,
 )
 
+/** Recognises the same saved report on another device. */
+data class ReportIdentity(val createdAt: Instant, val title: String, val reportDate: LocalDate)
+
+val MedicalReportEntity.identity get() = ReportIdentity(createdAt, title, reportDate)
+
 data class StatusCountRow(val status: ParameterStatus, val count: Int)
 data class TypeCountRow(val type: ReportType, val count: Int)
 

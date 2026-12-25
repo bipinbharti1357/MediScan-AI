@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.example.mediscanai.core.DefaultDispatcher
 import com.example.mediscanai.core.IoDispatcher
+import com.example.mediscanai.data.backup.BackupRepositoryImpl
 import com.example.mediscanai.data.local.MediScanDatabase
 import com.example.mediscanai.data.local.Migrations
 import com.example.mediscanai.data.ocr.MlKitTextRecognition
@@ -18,6 +19,7 @@ import com.example.mediscanai.data.security.KeyVault
 import com.example.mediscanai.data.settings.SettingsRepositoryImpl
 import com.example.mediscanai.domain.analysis.OnDeviceSummaryGenerator
 import com.example.mediscanai.domain.analysis.SummaryGenerator
+import com.example.mediscanai.domain.repository.BackupRepository
 import com.example.mediscanai.domain.repository.DraftRepository
 import com.example.mediscanai.domain.repository.PeopleRepository
 import com.example.mediscanai.domain.repository.ReportClassifier
@@ -70,6 +72,7 @@ object AppModule {
 interface BindingsModule {
     @Binds fun reports(impl: ReportRepositoryImpl): ReportRepository
     @Binds fun people(impl: PeopleRepositoryImpl): PeopleRepository
+    @Binds fun backups(impl: BackupRepositoryImpl): BackupRepository
     @Binds fun drafts(impl: DraftRepositoryImpl): DraftRepository
     @Binds fun ocr(impl: MlKitTextRecognition): TextRecognitionRepository
     @Binds fun classifier(impl: LiteRtReportClassifier): ReportClassifier

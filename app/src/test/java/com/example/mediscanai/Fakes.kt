@@ -13,7 +13,9 @@ import com.example.mediscanai.domain.model.Person
 import com.example.mediscanai.domain.model.ReportDraft
 import com.example.mediscanai.domain.model.ReportFilter
 import com.example.mediscanai.domain.model.ReportSummaryItem
+import com.example.mediscanai.domain.model.RestoreSummary
 import com.example.mediscanai.domain.model.TrendPoint
+import com.example.mediscanai.domain.repository.BackupRepository
 import com.example.mediscanai.domain.repository.DraftRepository
 import com.example.mediscanai.domain.repository.PeopleRepository
 import com.example.mediscanai.domain.repository.ReportClassifier
@@ -120,6 +122,22 @@ class FakePeopleRepository(vararg names: String = arrayOf("Me")) : PeopleReposit
     override suspend fun delete(id: Long) {
         error?.let { throw it }
         people.update { all -> all.filterNot { it.id == id } }
+    }
+}
+
+class FakeBackupRepository : BackupRepository {
+    val calls = mutableListOf<String>()
+    var error: Throwable? = null
+
+    override suspend fun export(target: String, password: String): Int {
+        calls += "export $target $password"
+        error?.let { throw it }
+        return 1
+    }
+    override suspend fun restore(source: String, password: String): RestoreSummary {
+        calls += "restore $source $password"
+        error?.let { throw it }
+        return RestoreSummary(added = 3, alreadyHere = 1)
     }
 }
 

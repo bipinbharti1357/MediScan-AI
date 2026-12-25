@@ -51,6 +51,13 @@ interface ReportDao {
     @Query("SELECT * FROM medical_reports WHERE id = :id")
     fun observeReport(id: Long): Flow<ReportWithDetails?>
 
+    @Transaction
+    @Query("SELECT * FROM medical_reports ORDER BY id")
+    suspend fun allWithDetails(): List<ReportWithDetails>
+
+    @Query("SELECT createdAt, title, reportDate FROM medical_reports")
+    suspend fun identities(): List<ReportIdentity>
+
     @Query("SELECT type, COUNT(*) AS count FROM medical_reports WHERE personId = :personId GROUP BY type")
     fun observeTypeCounts(personId: Long): Flow<List<TypeCountRow>>
 

@@ -24,6 +24,14 @@ sealed class AppError(val userMessage: String, cause: Throwable? = null) : Excep
     class PersonHasReports : AppError("This person still has reports. Move or delete them first.")
     class PersonNotFound : AppError("This person is no longer in the app. Choose someone else.")
     class LastPerson : AppError("The app needs at least one person. You can rename this one instead.")
+    class NothingToBackUp : AppError("There are no reports to back up yet.")
+    class BackupNotWritten(cause: Throwable? = null) :
+        AppError("The backup couldn't be saved there. Check the free space, or choose another place.", cause)
+    class NotABackup : AppError("This isn't a MediScan AI backup file.")
+    class BackupTooNew : AppError("This backup was made with a newer version of the app. Update the app and try again.")
+    class BackupLocked : AppError("The password is wrong, or the file is damaged. Nothing was changed.")
+    class BackupDamaged(cause: Throwable? = null) :
+        AppError("This backup is damaged or incomplete. Nothing was changed.", cause)
     class NotFound : AppError("This report no longer exists.")
     class Storage(cause: Throwable? = null) : AppError("The report couldn't be read or saved on this device.", cause)
     class Unknown(cause: Throwable? = null) : AppError("Something went wrong. Please try again.", cause)
