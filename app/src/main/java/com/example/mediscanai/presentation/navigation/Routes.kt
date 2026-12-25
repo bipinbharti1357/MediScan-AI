@@ -9,6 +9,7 @@ object Routes {
     const val HOME = "home"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
+    const val PEOPLE = "people"
     const val PRIVACY = "privacy"
     const val UPLOAD = "upload"
     const val CAMERA = "camera"

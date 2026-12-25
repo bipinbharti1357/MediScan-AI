@@ -53,6 +53,7 @@ All paths are under `app/src/main/java/com/example/mediscanai/`.
 | File | Purpose |
 |---|---|
 | `model/Report.kt` | Saved report, parameter, reference range, status, analysis, dashboard and trend models |
+| `model/Person.kt` | A person reports belong to, and who is shown now |
 | `model/Draft.kt` | The report being scanned: pages, OCR lines, extracted values, reasons to review |
 | `model/Settings.kt` | App settings and their defaults |
 | `model/Numbers.kt` | Parsing and formatting of lab numbers |
@@ -69,9 +70,10 @@ All paths are under `app/src/main/java/com/example/mediscanai/`.
 | `analysis/SummaryGenerator.kt` | Interface for the report summary |
 | `analysis/OnDeviceSummaryGenerator.kt` | Rule-based implementation of the summary |
 | `analysis/ReportTypeResolver.kt` | Picks the report type from the tests found and the classifier's suggestion |
-| `repository/Repositories.kt` | Interfaces: reports, draft, OCR, classifier, settings |
+| `repository/Repositories.kt` | Interfaces: reports, people, draft, OCR, classifier, settings |
 | `usecase/ExtractReportUseCase.kt` | OCR → rows → parameters, with progress |
 | `usecase/AnalyzeAndSaveReportUseCase.kt` | Evaluates reviewed values, builds the summary, saves |
+| `usecase/PeopleUseCases.kt` | Everyone and the active person; choosing the active person |
 | `usecase/ReportUseCases.kt` | Dashboard, search, single report, trend, delete one, delete all |
 
 ### `data`: storage and device access
@@ -80,13 +82,15 @@ All paths are under `app/src/main/java/com/example/mediscanai/`.
 |---|---|
 | `local/MediScanDatabase.kt` | Room database definition |
 | `local/Entities.kt` | Tables and query result classes |
-| `local/ReportDao.kt` | `ReportDao`, `ParameterDao` and `AnalysisDao` |
+| `local/ReportDao.kt` | `PersonDao`, `ReportDao`, `ParameterDao` and `AnalysisDao` |
 | `local/Converters.kt` | Room type converters |
 | `local/Migrations.kt` | Database migrations |
 | `document/DocumentDataSource.kt` | Imports PDFs and images as page images, enforces size and page limits |
 | `document/DocumentFormat.kt` | Detects the file type from its content, not its name |
 | `ocr/MlKitTextRecognition.kt` | Offline ML Kit text recognition |
 | `repository/ReportRepositoryImpl.kt` | Saved reports and their pages |
+| `repository/PeopleRepositoryImpl.kt` | People: add, rename, remove |
+| `repository/StorageCalls.kt` | Turns storage failures into `AppError` |
 | `repository/DraftRepositoryImpl.kt` | The current scan |
 | `repository/Mappers.kt` | Entity ↔ domain model conversion |
 | `repository/PageImages.kt` | Page image helper |
@@ -124,6 +128,7 @@ Model files are in `app/src/main/assets/ml/`.
 | `report` | `DetailsScreen.kt`: report details, pages, notes | `ReportViewModel` |
 | `report` | `ParameterScreen.kt`: one test and its trend | `ParameterViewModel` |
 | `history` | `HistoryScreen.kt`: search and delete | `HistoryViewModel` |
+| `people` | `PeopleScreen.kt`: manage people, and the switcher in the top bar | `PeopleViewModel` |
 | `settings` | `SettingsScreen.kt`: Settings, Privacy and Disclaimer | `SettingsViewModel` |
 
 Shared UI:
@@ -150,7 +155,7 @@ Processing           ExtractReportUseCase
                        ImagePreprocessor → MlKitTextRecognition → RowAssembler
                        → LabRowParser → ReportDateParser → ReportTypeResolver
       ▼
-Review               user confirms, edits or removes values
+Review               user chooses the person, and confirms, edits or removes values
       ▼
 Save                 AnalyzeAndSaveReportUseCase
                        StatusEvaluator → SummaryGenerator → ReportRepository
@@ -163,6 +168,7 @@ Analysis             Summary, Parameter details
 ```
 Splash ─► Onboarding (first launch) ─► Home
 Bottom bar: Home | Reports | Settings ─► Privacy
+Home, Reports, Settings or Review ─► People
 Home ─► Upload or Camera ─► Preview ─► Processing ─► Review ─► Analysis
 Analysis ─► Summary, Parameter
 Home or Reports ─► Details ─► Analysis, Summary
@@ -170,11 +176,12 @@ Home or Reports ─► Details ─► Analysis, Summary
 
 ## Database
 
-Room with SQLCipher, file `mediscan.db`, schema version 3.
+Room with SQLCipher, file `mediscan.db`, schema version 4.
 
 | Table | Entity | Contents |
 |---|---|---|
-| `medical_reports` | `MedicalReportEntity` | Title, type, dates, source, page count, notes |
+| `people` | `PersonEntity` | Name. Always has at least one row, "Me" at first |
+| `medical_reports` | `MedicalReportEntity` | Person, title, type, dates, source, page count, notes |
 | `medical_parameters` | `MedicalParameterEntity` | One row per result: value, unit, range, lab flag, status |
 | `report_analyses` | `ReportAnalysisEntity` | One summary per report |
 
@@ -192,7 +199,7 @@ Deleting a report also deletes its parameters and analysis.
 | `test/.../presentation/ViewModelTest.kt` | ViewModels |
 | `test/.../Fakes.kt` | Fake repositories shared by the tests |
 | `androidTest/.../OnDevicePipelineTest.kt` | PDF, OCR, encryption and classifier on a device |
-| `androidTest/.../MigrationTest.kt` | Database migrations 1 → 2 → 3 |
+| `androidTest/.../MigrationTest.kt` | Database migrations 1 → 2 → 3 → 4 |
 
 ## Where to change things
 

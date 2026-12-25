@@ -11,9 +11,11 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.mediscanai.core.AppError
+import com.example.mediscanai.core.resultOf
 import com.example.mediscanai.data.document.DocumentDataSource
 import com.example.mediscanai.data.local.MediScanDatabase
 import com.example.mediscanai.data.ocr.MlKitTextRecognition
+import com.example.mediscanai.data.repository.PeopleRepositoryImpl
 import com.example.mediscanai.data.repository.ReportRepositoryImpl
 import com.example.mediscanai.data.security.EncryptedPageStore
 import com.example.mediscanai.data.security.KeyVault
@@ -158,7 +160,7 @@ class OnDevicePipelineTest {
         val vault = KeyVault(context)
         System.loadLibrary("sqlcipher")
         fun open() = Room.databaseBuilder(context, MediScanDatabase::class.java, name)
-            .openHelperFactory(SupportOpenHelperFactory(vault.databaseKey())).build()
+            .openHelperFactory(SupportOpenHelperFactory(vault.databaseKey())).addCallback(MediScanDatabase.ON_CREATE).build()
         var db = open()
         val repository = ReportRepositoryImpl({ db }, EncryptedPageStore(context, vault), Dispatchers.IO)
 
@@ -169,7 +171,7 @@ class OnDevicePipelineTest {
         val pageFile = documents.newFile().apply { writeBytes(ByteArray(5000) { 7 }) }
         val id = repository.save(
             MedicalReport(
-                title = "Zebra 100% clinic", type = ReportType.LIPID, reportDate = LocalDate.of(2026, 4, 12),
+                personId = 1, title = "Zebra 100% clinic", type = ReportType.LIPID, reportDate = LocalDate.of(2026, 4, 12),
                 createdAt = Clock.systemUTC().instant(), source = DocumentSourceType.PDF, pageCount = 1, parameters = parameters,
                 analysis = OnDeviceSummaryGenerator(Clock.systemUTC()).generate(ReportType.LIPID, parameters),
             ),
@@ -181,10 +183,10 @@ class OnDevicePipelineTest {
         val saved = repository.observeReport(id).first()!!
         assertEquals(parameters.single().range, saved.parameters.single().range)
         assertEquals(1, saved.analysis!!.abnormalNotes.size)
-        assertEquals(1, repository.observeStats().first().highCount)
+        assertEquals(1, repository.observeStats(1).first().highCount)
 
         suspend fun search(q: String, from: LocalDate? = null, type: ReportType? = null) =
-            repository.observeReports(ReportFilter(q, from, type = type)).first().size
+            repository.observeReports(1, ReportFilter(q, from, type = type)).first().size
         assertEquals(1, search("zebra"))
         assertEquals(1, search("100%"))
         assertEquals(0, search("1%c"))
@@ -193,9 +195,26 @@ class OnDevicePipelineTest {
         assertEquals(1, search("", type = ReportType.LIPID))
         assertEquals(0, search("", type = ReportType.THYROID))
 
+        val people = PeopleRepositoryImpl({ db }, Dispatchers.IO)
+        suspend fun fails(block: suspend () -> Unit) = resultOf { block() }.exceptionOrNull()
+        assertTrue(fails { people.delete(1) } is AppError.PersonHasReports)
+        assertTrue(fails { people.add(" me ") } is AppError.NameTaken)
+        val mom = people.add("Quokka")
+        assertTrue(fails { repository.moveToPerson(id, 99) } is AppError.PersonNotFound)
+        repository.moveToPerson(id, mom)
+        assertEquals(0, repository.observeStats(1).first().parameterCount)
+        assertEquals(1, repository.observeStats(mom).first().highCount)
+        assertEquals(0, repository.observeTrend(1, "ldl").first().size)
+        assertEquals(1, repository.observeTrend(mom, "ldl").first().size)
+        assertEquals(0, search("zebra"))
+        people.delete(1)
+        assertEquals(listOf("Quokka"), people.observePeople().first().map { it.name })
+        assertTrue(fails { people.delete(mom) } is AppError.PersonHasReports)
+
         val raw = context.getDatabasePath(name).readBytes().toString(Charsets.ISO_8859_1)
         assertFalse(raw.startsWith("SQLite format 3"))
         assertFalse(raw.contains("Zebra"))
+        assertFalse(raw.contains("Quokka"))
         val encryptedPage = File(context.filesDir, "reports/$id/0.enc")
         assertFalse(encryptedPage.readBytes().contentEquals(pageFile.readBytes()))
         assertTrue(repository.loadPage(id, 0)!!.contentEquals(pageFile.readBytes()))
@@ -203,6 +222,7 @@ class OnDevicePipelineTest {
         repository.delete(id)
         assertNull(repository.observeReport(id).first())
         assertFalse(encryptedPage.exists())
+        assertTrue(fails { people.delete(mom) } is AppError.LastPerson)
         db.close()
         context.deleteDatabase(name)
     }

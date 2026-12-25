@@ -37,6 +37,7 @@ import com.example.mediscanai.presentation.components.MessageState
 import com.example.mediscanai.presentation.components.ReportCard
 import com.example.mediscanai.presentation.components.SectionTitle
 import com.example.mediscanai.presentation.components.StatusBreakdown
+import com.example.mediscanai.presentation.people.PersonSwitcher
 
 @Composable
 fun HomeScreen(
@@ -44,11 +45,12 @@ fun HomeScreen(
     onScan: () -> Unit,
     onReport: (Long) -> Unit,
     onSeeAll: () -> Unit,
+    onManagePeople: () -> Unit,
     bottomBar: @Composable () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    AppScaffold("MediScan AI", bottomBar = bottomBar) { padding ->
+    AppScaffold("MediScan AI", actions = { PersonSwitcher(onManagePeople) }, bottomBar = bottomBar) { padding ->
         when (val s = state) {
             HomeUiState.Loading -> LoadingState(Modifier.padding(padding))
             is HomeUiState.Error ->
@@ -108,7 +110,7 @@ private fun DashboardContent(
         if (dashboard.recent.isEmpty()) {
             item {
                 Text(
-                    "Your analysed reports will appear here.",
+                    "Analysed reports will appear here.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

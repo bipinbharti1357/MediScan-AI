@@ -17,6 +17,7 @@ See [CODE_STRUCTURE.md](CODE_STRUCTURE.md) for the package layout, main flow and
 - The laboratory's minimum and maximum shown for every result that has a range
 - Normal, High or Low status based on the laboratory's own range
 - Plain-language summary with questions to ask a doctor
+- Separate reports, dashboard and trends for each family member
 - Dashboard, searchable history, trend charts and personal notes
 - Encrypted storage, screenshot blocking, light and dark themes
 
@@ -59,6 +60,8 @@ scan a report in a release build. APKs built with `-Pandroid.injected.build.abi`
   remove the result before analysis. Ranges that depend on sex or age are not chosen automatically.
 - **ML has no say in medical results.** The LiteRT model only suggests the report category.
 - **Nothing leaves the device.** The manifest removes the INTERNET permission and ML Kit's telemetry upload.
+- **People are never mixed.** Every report belongs to one person, chosen on the review screen. Someone who still has
+  reports can't be removed.
 - **Encrypted at rest.** Random keys wrapped by Android Keystore protect the database (SQLCipher) and page images
   (AES-GCM). Backups are off. Pages of an unsaved scan are plain files in the app's private cache until saved,
   discarded, or replaced.

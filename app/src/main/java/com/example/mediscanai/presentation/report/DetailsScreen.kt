@@ -24,6 +24,8 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +52,7 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.mediscanai.domain.model.MedicalReport
+import com.example.mediscanai.domain.model.Person
 import com.example.mediscanai.presentation.components.AppCard
 import com.example.mediscanai.presentation.components.AppScaffold
 import com.example.mediscanai.presentation.components.ConfirmDialog
@@ -66,6 +69,7 @@ fun DetailsScreen(
     viewModel: ReportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val people by viewModel.people.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
     var openPage by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -87,7 +91,7 @@ fun DetailsScreen(
                 Modifier.padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
                 Arrangement.spacedBy(12.dp),
             ) {
-                InfoCard(report)
+                InfoCard(report, people) { viewModel.onEvent(ReportEvent.MoveTo(it)) }
                 Button({ onAnalysis(report.id) }, Modifier.fillMaxWidth()) { Text("View analysis") }
                 OutlinedButton({ onSummary(report.id) }, Modifier.fillMaxWidth()) { Text("View summary") }
                 if (report.pageCount > 0) PagesCard(report, viewModel::loadPage) { openPage = it }
@@ -107,9 +111,10 @@ fun DetailsScreen(
 }
 
 @Composable
-private fun InfoCard(report: MedicalReport) = AppCard {
+private fun InfoCard(report: MedicalReport, people: List<Person>, onMove: (Person) -> Unit) = AppCard {
     Text(report.title, style = MaterialTheme.typography.titleLarge)
-    listOf(
+    listOfNotNull(
+        people.find { it.id == report.personId }?.let { "Person" to it.name },
         "Type" to report.type.label,
         "Report date" to report.reportDate.display(),
         "Added" to report.createdAt.atZone(ZoneId.systemDefault()).toLocalDate().display(),
@@ -120,6 +125,19 @@ private fun InfoCard(report: MedicalReport) = AppCard {
         Row {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    val others = people.filter { it.id != report.personId }
+    if (others.isNotEmpty()) MoveButton(others, onMove)
+}
+
+@Composable
+private fun MoveButton(others: List<Person>, onMove: (Person) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton({ open = true }) { Text("Move to another person") }
+        DropdownMenu(open, { open = false }) {
+            others.forEach { person -> DropdownMenuItem({ Text(person.name) }, { open = false; onMove(person) }) }
         }
     }
 }

@@ -56,5 +56,22 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate3To4_givesReportsToFirstPerson() {
+        helper.createDatabase(NAME, 3).use {
+            it.execSQL(
+                "INSERT INTO medical_reports (id, title, type, reportDate, createdAt, source, pageCount, notes) " +
+                    "VALUES (7, 'April labs', 'LIPID', 20000, 0, 'PDF', 1, 'note')",
+            )
+        }
+        helper.runMigrationsAndValidate(NAME, 4, true, *Migrations.ALL).use { db ->
+            db.query("SELECT r.title, r.notes, p.name FROM medical_reports r JOIN people p ON p.id = r.personId").use { c ->
+                assertEquals(1, c.count)
+                assertTrue(c.moveToFirst())
+                assertEquals(listOf("April labs", "note", "Me"), List(3, c::getString))
+            }
+        }
+    }
+
     private companion object { const val NAME = "migration-test.db" }
 }

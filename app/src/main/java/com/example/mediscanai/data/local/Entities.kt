@@ -15,7 +15,14 @@ import com.example.mediscanai.domain.model.ValueQualifier
 import java.time.Instant
 import java.time.LocalDate
 
-@Entity(tableName = "medical_reports", indices = [Index("reportDate")])
+/** Added in schema version 4. */
+@Entity(tableName = "people")
+data class PersonEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+)
+
+@Entity(tableName = "medical_reports", indices = [Index("reportDate"), Index("personId")])
 data class MedicalReportEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -26,6 +33,11 @@ data class MedicalReportEntity(
     val pageCount: Int,
     /** Added in schema version 2. */
     @ColumnInfo(defaultValue = "") val notes: String = "",
+    /**
+     * Added in schema version 4. Not a foreign key, because SQLite can't add a required one without rebuilding
+     * the table: the repositories check in a transaction that the person exists.
+     */
+    @ColumnInfo(defaultValue = "1") val personId: Long,
 )
 
 @Entity(

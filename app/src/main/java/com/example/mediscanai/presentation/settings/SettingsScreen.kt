@@ -40,7 +40,12 @@ import com.example.mediscanai.presentation.components.NoticeCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onPrivacy: () -> Unit, bottomBar: @Composable () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onPeople: () -> Unit,
+    onPrivacy: () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings = state.settings
     var confirmDelete by remember { mutableStateOf(false) }
@@ -50,6 +55,11 @@ fun SettingsScreen(onPrivacy: () -> Unit, bottomBar: @Composable () -> Unit, vie
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             Arrangement.spacedBy(12.dp),
         ) {
+            AppCard {
+                Text("People", style = MaterialTheme.typography.titleMedium)
+                Text("Keep reports of different family members separate.", style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onPeople, Modifier.fillMaxWidth()) { Text("Manage people") }
+            }
             AppCard {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -84,7 +94,7 @@ fun SettingsScreen(onPrivacy: () -> Unit, bottomBar: @Composable () -> Unit, vie
     }
     if (confirmDelete) {
         ConfirmDialog(
-            "Delete all reports?", "Every report, summary, note and page image will be permanently deleted. There is no backup.", "Delete all",
+            "Delete all reports?", "Every report, summary, note and page image, for every person, will be permanently deleted. There is no backup. The list of people is kept.", "Delete all",
             onConfirm = { viewModel.onEvent(SettingsEvent.DeleteAllData) }, onDismiss = { confirmDelete = false },
         )
     }
@@ -125,7 +135,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 "Your data",
                 "Reports are read, analysed and stored on this device only.",
                 "The app has no internet permission, so it cannot upload your reports.",
-                "Saved results and page images are encrypted with a key protected by your device.",
+                "Saved results, people's names and page images are encrypted with a key protected by your device.",
                 "Unsaved scans are temporary and are removed the next time you add a report.",
                 "Reports are not included in device backups. If you uninstall the app or lose the device, they are gone.",
                 "You can delete one report or all reports at any time.",

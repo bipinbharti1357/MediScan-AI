@@ -3,6 +3,7 @@ package com.example.mediscanai.presentation
 import com.example.mediscanai.FakeClassifier
 import com.example.mediscanai.FakeDraftRepository
 import com.example.mediscanai.FakeOcr
+import com.example.mediscanai.FakePeopleRepository
 import com.example.mediscanai.FakeReportRepository
 import com.example.mediscanai.FakeSettingsRepository
 import com.example.mediscanai.MainDispatcherRule
@@ -15,6 +16,7 @@ import com.example.mediscanai.domain.model.DocumentSourceType
 import com.example.mediscanai.domain.model.DraftPage
 import com.example.mediscanai.domain.model.OcrPage
 import com.example.mediscanai.domain.model.ParameterStatus
+import com.example.mediscanai.domain.model.Person
 import com.example.mediscanai.domain.model.ReportDraft
 import com.example.mediscanai.domain.model.ReportType
 import com.example.mediscanai.domain.parsing.LabRowParser
@@ -23,8 +25,11 @@ import com.example.mediscanai.domain.parsing.RowAssembler
 import com.example.mediscanai.domain.usecase.AnalyzeAndSaveReportUseCase
 import com.example.mediscanai.domain.usecase.DeleteReportUseCase
 import com.example.mediscanai.domain.usecase.ExtractReportUseCase
+import com.example.mediscanai.domain.usecase.ObserveDashboardUseCase
+import com.example.mediscanai.domain.usecase.ObservePeopleUseCase
 import com.example.mediscanai.domain.usecase.ObserveTrendUseCase
 import com.example.mediscanai.domain.usecase.SearchReportsUseCase
+import com.example.mediscanai.domain.usecase.SelectPersonUseCase
 import com.example.mediscanai.presentation.capture.CaptureEffect
 import com.example.mediscanai.presentation.capture.CaptureEvent
 import com.example.mediscanai.presentation.capture.CaptureViewModel
@@ -32,6 +37,10 @@ import com.example.mediscanai.presentation.capture.ProcessingUiState
 import com.example.mediscanai.presentation.capture.ProcessingViewModel
 import com.example.mediscanai.presentation.history.HistoryEvent
 import com.example.mediscanai.presentation.history.HistoryViewModel
+import com.example.mediscanai.presentation.home.HomeUiState
+import com.example.mediscanai.presentation.home.HomeViewModel
+import com.example.mediscanai.presentation.people.PeopleEvent
+import com.example.mediscanai.presentation.people.PeopleViewModel
 import com.example.mediscanai.presentation.review.EditableParameter
 import com.example.mediscanai.presentation.review.ReviewEvent
 import com.example.mediscanai.presentation.review.ReviewViewModel
@@ -56,6 +65,8 @@ class ViewModelTest {
     private val drafts = FakeDraftRepository(ReportDraft(DocumentSourceType.PDF, "April labs", listOf(page)))
     private val reports = FakeReportRepository()
     private val settings = FakeSettingsRepository()
+    private val people = FakePeopleRepository("Me", "Mom")
+    private val observePeople = ObservePeopleUseCase(people, settings)
     private val evaluator = StatusEvaluator()
 
     private fun extract(ocr: FakeOcr) = ExtractReportUseCase(
@@ -64,7 +75,8 @@ class ViewModelTest {
     )
 
     private fun reviewModel() = ReviewViewModel(
-        drafts, AnalyzeAndSaveReportUseCase(drafts, reports, settings, evaluator, OnDeviceSummaryGenerator(testClock), testClock), testClock,
+        drafts, AnalyzeAndSaveReportUseCase(drafts, reports, settings, evaluator, OnDeviceSummaryGenerator(testClock), testClock),
+        observePeople, testClock,
     )
 
     private fun scan(vararg rows: String): ProcessingUiState =
@@ -208,7 +220,7 @@ class ViewModelTest {
 
     @Test fun `history filters and deletes`() = runTest {
         listOf("Hemoglobin  11.2  g/dL  13.0 - 17.0").forEach { scan(it); reviewModel().onEvent(ReviewEvent.Analyze) }
-        val vm = HistoryViewModel(SearchReportsUseCase(reports), DeleteReportUseCase(reports))
+        val vm = HistoryViewModel(SearchReportsUseCase(reports, observePeople), DeleteReportUseCase(reports))
         backgroundScope.launch(main.dispatcher) { vm.state.collect {} }
         assertEquals(1, vm.state.value.reports!!.size)
         vm.onEvent(HistoryEvent.QueryChanged("zzz"))
@@ -227,13 +239,68 @@ class ViewModelTest {
         assertTrue(vm.state.value.reports!!.isEmpty())
     }
 
+    private fun saveFor(person: Int, row: String) {
+        drafts.draft.value = ReportDraft(DocumentSourceType.PDF, "x", listOf(page))
+        scan(row)
+        val vm = reviewModel()
+        vm.onEvent(ReviewEvent.PersonChanged(people.people.value[person]))
+        vm.onEvent(ReviewEvent.Analyze)
+    }
+
+    @Test fun `trend, dashboard and history never mix people`() = runTest {
+        saveFor(0, "Glucose 98 mg/dL")
+        saveFor(1, "Glucose 140 mg/dL")
+        val trend = ObserveTrendUseCase(reports)
+        assertEquals(listOf(98.0), trend(1, "glucose_random", "mg/dL").first().points.map { it.value })
+        assertEquals(listOf(140.0), trend(2, "glucose_random", "mg/dL").first().points.map { it.value })
+
+        // Saving switched to Mom, so the new report is the one on screen.
+        val home = HomeViewModel(ObserveDashboardUseCase(reports, observePeople))
+        val history = HistoryViewModel(SearchReportsUseCase(reports, observePeople), DeleteReportUseCase(reports))
+        backgroundScope.launch(main.dispatcher) { home.state.collect {} }
+        backgroundScope.launch(main.dispatcher) { history.state.collect {} }
+        fun shown() = (home.state.value as HomeUiState.Ready).dashboard.recent.map { it.id } to history.state.value.reports!!.map { it.id }
+        assertEquals(listOf(2L) to listOf(2L), shown())
+        assertEquals(1, (home.state.value as HomeUiState.Ready).dashboard.stats.reportCount)
+        SelectPersonUseCase(settings)(1)
+        assertEquals(listOf(1L) to listOf(1L), shown())
+    }
+
+    @Test fun `review starts with the active person and keeps the choice`() {
+        settings.settings.value = AppSettings(activePersonId = 2)
+        scan("Hemoglobin  11.2  g/dL  13.0 - 17.0")
+        val vm = reviewModel()
+        assertEquals("Mom", vm.state.value.person!!.name)
+        vm.onEvent(ReviewEvent.PersonChanged(people.people.value[0]))
+        people.people.value = listOf(Person(1, "Dad"), Person(2, "Mom"))
+        assertEquals("Dad", vm.state.value.person!!.name)
+        vm.onEvent(ReviewEvent.Analyze)
+        assertEquals(1L, reports.reports.value.single().personId)
+        assertEquals(1L, settings.settings.value.activePersonId)
+    }
+
+    @Test fun `removed active person falls back to the first one and errors are shown`() = runTest {
+        settings.settings.value = AppSettings(activePersonId = 2)
+        val vm = PeopleViewModel(observePeople, SelectPersonUseCase(settings), people)
+        backgroundScope.launch(main.dispatcher) { vm.state.collect {} }
+        assertEquals("Mom", vm.state.value.people!!.active.name)
+        people.error = AppError.PersonHasReports()
+        vm.onEvent(PeopleEvent.Delete(2))
+        assertEquals(AppError.PersonHasReports().userMessage, vm.state.value.message)
+        people.error = null
+        vm.onEvent(PeopleEvent.Delete(2))
+        assertEquals("Me", vm.state.value.people!!.active.name)
+        vm.onEvent(PeopleEvent.Add("Dad"))
+        assertEquals(listOf("Me", "Dad"), vm.state.value.people!!.all.map { it.name })
+    }
+
     @Test fun `trend never mixes units`() = runTest {
         listOf("Glucose 5.4 mmol/L", "Glucose 98 mg/dL").forEach { row ->
             drafts.draft.value = ReportDraft(DocumentSourceType.PDF, "x", listOf(page))
             scan(row)
             reviewModel().onEvent(ReviewEvent.Analyze)
         }
-        val trend = ObserveTrendUseCase(reports)("glucose_random", "mg/dL").first()
+        val trend = ObserveTrendUseCase(reports)(1, "glucose_random", "mg/dL").first()
         assertEquals(listOf(98.0), trend.points.map { it.value })
         assertEquals(1, trend.hiddenOtherUnits)
     }

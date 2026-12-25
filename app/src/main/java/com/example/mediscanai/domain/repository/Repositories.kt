@@ -8,6 +8,7 @@ import com.example.mediscanai.domain.model.DraftPage
 import com.example.mediscanai.domain.model.ExtractionResult
 import com.example.mediscanai.domain.model.MedicalReport
 import com.example.mediscanai.domain.model.OcrPage
+import com.example.mediscanai.domain.model.Person
 import com.example.mediscanai.domain.model.ReportDraft
 import com.example.mediscanai.domain.model.ReportFilter
 import com.example.mediscanai.domain.model.ReportSummaryItem
@@ -17,17 +18,28 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Saved reports. All suspend functions throw [com.example.mediscanai.core.AppError]. */
 interface ReportRepository {
-    fun observeReports(filter: ReportFilter): Flow<List<ReportSummaryItem>>
-    fun observeRecent(limit: Int): Flow<List<ReportSummaryItem>>
+    fun observeReports(personId: Long, filter: ReportFilter): Flow<List<ReportSummaryItem>>
+    fun observeRecent(personId: Long, limit: Int): Flow<List<ReportSummaryItem>>
     fun observeReport(id: Long): Flow<MedicalReport?>
-    fun observeStats(): Flow<DashboardStats>
-    fun observeTrend(parameterKey: String): Flow<List<TrendPoint>>
+    fun observeStats(personId: Long): Flow<DashboardStats>
+    fun observeTrend(personId: Long, parameterKey: String): Flow<List<TrendPoint>>
     suspend fun save(report: MedicalReport, pages: List<DraftPage>): Long
     suspend fun updateNotes(id: Long, notes: String)
+    suspend fun moveToPerson(id: Long, personId: Long)
     suspend fun delete(id: Long)
     suspend fun deleteAll()
     /** Decrypts one stored page image into memory. */
     suspend fun loadPage(reportId: Long, index: Int): ByteArray?
+}
+
+/** The people reports belong to. There is always at least one. All suspend functions throw [com.example.mediscanai.core.AppError]. */
+interface PeopleRepository {
+    /** In the order they were added. */
+    fun observePeople(): Flow<List<Person>>
+    suspend fun add(name: String): Long
+    suspend fun rename(id: Long, name: String)
+    /** Refuses to remove the last person, or one who still has reports. */
+    suspend fun delete(id: Long)
 }
 
 /** The report currently being scanned. Files are temporary until the report is saved. */

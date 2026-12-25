@@ -9,11 +9,13 @@ import com.example.mediscanai.domain.model.ExtractionResult
 import com.example.mediscanai.domain.model.MedicalReport
 import com.example.mediscanai.domain.model.OcrLine
 import com.example.mediscanai.domain.model.OcrPage
+import com.example.mediscanai.domain.model.Person
 import com.example.mediscanai.domain.model.ReportDraft
 import com.example.mediscanai.domain.model.ReportFilter
 import com.example.mediscanai.domain.model.ReportSummaryItem
 import com.example.mediscanai.domain.model.TrendPoint
 import com.example.mediscanai.domain.repository.DraftRepository
+import com.example.mediscanai.domain.repository.PeopleRepository
 import com.example.mediscanai.domain.repository.ReportClassifier
 import com.example.mediscanai.domain.repository.ReportRepository
 import com.example.mediscanai.domain.repository.SettingsRepository
@@ -72,15 +74,17 @@ class FakeReportRepository : ReportRepository {
     var saveError: Throwable? = null
     var lastFilter: ReportFilter? = null
 
-    override fun observeReports(filter: ReportFilter): Flow<List<ReportSummaryItem>> {
+    override fun observeReports(personId: Long, filter: ReportFilter): Flow<List<ReportSummaryItem>> {
         lastFilter = filter
-        return reports.map { all -> all.filter { filter.query in it.title && (filter.type == null || it.type == filter.type) }.map(::summary) }
+        return reports.map { all -> all.filter { it.personId == personId && filter.query in it.title && (filter.type == null || it.type == filter.type) }.map(::summary) }
     }
-    override fun observeRecent(limit: Int) = reports.map { it.take(limit).map(::summary) }
+    override fun observeRecent(personId: Long, limit: Int) =
+        reports.map { all -> all.filter { it.personId == personId }.take(limit).map(::summary) }
     override fun observeReport(id: Long) = reports.map { all -> all.find { it.id == id } }
-    override fun observeStats() = reports.map { DashboardStats(reportCount = it.size) }
-    override fun observeTrend(parameterKey: String): Flow<List<TrendPoint>> = reports.map { all ->
-        all.flatMap { r -> r.parameters.filter { it.key == parameterKey }.map { TrendPoint(r.id, r.reportDate, it.value, it.unit, it.range, it.status, it.textValue, it.expectedText) } }
+    override fun observeStats(personId: Long) =
+        reports.map { all -> DashboardStats(reportCount = all.count { it.personId == personId }) }
+    override fun observeTrend(personId: Long, parameterKey: String): Flow<List<TrendPoint>> = reports.map { all ->
+        all.filter { it.personId == personId }.flatMap { r -> r.parameters.filter { it.key == parameterKey }.map { TrendPoint(r.id, r.reportDate, it.value, it.unit, it.range, it.status, it.textValue, it.expectedText) } }
     }
     override suspend fun save(report: MedicalReport, pages: List<DraftPage>): Long {
         saveError?.let { throw it }
@@ -90,12 +94,33 @@ class FakeReportRepository : ReportRepository {
         return id
     }
     override suspend fun updateNotes(id: Long, notes: String) = Unit
+    override suspend fun moveToPerson(id: Long, personId: Long) =
+        reports.update { all -> all.map { if (it.id == id) it.copy(personId = personId) else it } }
     override suspend fun delete(id: Long) = reports.update { all -> all.filterNot { it.id == id } }
     override suspend fun deleteAll() { reports.value = emptyList() }
     override suspend fun loadPage(reportId: Long, index: Int): ByteArray? = null
 
     private fun summary(r: MedicalReport) =
         ReportSummaryItem(r.id, r.title, r.type, r.reportDate, r.parameters.size, r.parameters.count { it.status.isAbnormal })
+}
+
+class FakePeopleRepository(vararg names: String = arrayOf("Me")) : PeopleRepository {
+    val people = MutableStateFlow(names.mapIndexed { i, name -> Person(i + 1L, name) })
+    var error: Throwable? = null
+
+    override fun observePeople() = people
+    override suspend fun add(name: String): Long {
+        error?.let { throw it }
+        val id = people.value.maxOf { it.id } + 1
+        people.update { it + Person(id, name) }
+        return id
+    }
+    override suspend fun rename(id: Long, name: String) =
+        people.update { all -> all.map { if (it.id == id) it.copy(name = name) else it } }
+    override suspend fun delete(id: Long) {
+        error?.let { throw it }
+        people.update { all -> all.filterNot { it.id == id } }
+    }
 }
 
 class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRepository {

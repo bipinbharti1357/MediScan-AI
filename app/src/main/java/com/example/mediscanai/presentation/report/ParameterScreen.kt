@@ -86,7 +86,7 @@ private fun ParameterContent(s: ParameterUiState.Ready) {
 private fun TrendCard(trend: Trend, showText: Boolean) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     AppCard {
-        Text("Your trend", style = MaterialTheme.typography.titleMedium)
+        Text("Trend", style = MaterialTheme.typography.titleMedium)
         if (showText && trend.textPoints.size > 1) {
             trend.textPoints.asReversed().forEach { point ->
                 TrendRow("${point.textValue} ${point.unit}", point, point.expectedText?.let { "Expected $it" })

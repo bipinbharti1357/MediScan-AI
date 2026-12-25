@@ -8,4 +8,6 @@ data class AppSettings(
     val enhanceImages: Boolean = true,
     val keepPageImages: Boolean = true,
     val blockScreenshots: Boolean = true,
+    /** Whose reports are shown. Null, or someone since removed, means the first person. */
+    val activePersonId: Long? = null,
 )

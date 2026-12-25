@@ -23,5 +23,15 @@ object Migrations {
         }
     }
 
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+    /** Adds people. Existing reports go to a first person called "Me", who can be renamed. */
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE people (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL)")
+            db.execSQL(MediScanDatabase.ADD_FIRST_PERSON)
+            db.execSQL("ALTER TABLE medical_reports ADD COLUMN personId INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("CREATE INDEX index_medical_reports_personId ON medical_reports (personId)")
+        }
+    }
+
+    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 }

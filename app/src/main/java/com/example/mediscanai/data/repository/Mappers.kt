@@ -14,7 +14,7 @@ import com.example.mediscanai.domain.model.ReportSummaryItem
 import com.example.mediscanai.domain.model.TrendPoint
 
 internal fun ReportWithDetails.toDomain() = MedicalReport(
-    id = report.id, title = report.title, type = report.type, reportDate = report.reportDate,
+    id = report.id, personId = report.personId, title = report.title, type = report.type, reportDate = report.reportDate,
     createdAt = report.createdAt, source = report.source, pageCount = report.pageCount, notes = report.notes,
     parameters = parameters.sortedBy { it.position }.map { it.toDomain() },
     analysis = analysis?.let {
@@ -33,7 +33,7 @@ private fun MedicalParameterEntity.range(): ReferenceRange? =
 
 internal fun MedicalReport.toEntity() = MedicalReportEntity(
     title = title, type = type, reportDate = reportDate, createdAt = createdAt, source = source,
-    pageCount = pageCount, notes = notes,
+    pageCount = pageCount, notes = notes, personId = personId,
 )
 
 internal fun MedicalParameter.toEntity(reportId: Long, position: Int) = MedicalParameterEntity(

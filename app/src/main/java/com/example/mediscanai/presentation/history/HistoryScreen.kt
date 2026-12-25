@@ -45,11 +45,13 @@ import com.example.mediscanai.presentation.components.LoadingState
 import com.example.mediscanai.presentation.components.MessageState
 import com.example.mediscanai.presentation.components.ReportCard
 import com.example.mediscanai.presentation.components.display
+import com.example.mediscanai.presentation.people.PersonSwitcher
 
 @Composable
 fun HistoryScreen(
     onReport: (Long) -> Unit,
     onUpload: () -> Unit,
+    onManagePeople: () -> Unit,
     bottomBar: @Composable () -> Unit,
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
@@ -57,7 +59,8 @@ fun HistoryScreen(
     var toDelete by remember { mutableStateOf<ReportSummaryItem?>(null) }
 
     AppScaffold(
-        "Reports", message = state.error, onMessageShown = { viewModel.onEvent(HistoryEvent.ErrorShown) }, bottomBar = bottomBar,
+        "Reports", message = state.error, onMessageShown = { viewModel.onEvent(HistoryEvent.ErrorShown) },
+        actions = { PersonSwitcher(onManagePeople) }, bottomBar = bottomBar,
     ) { padding ->
         Column(Modifier.padding(padding)) {
             FilterBar(state.filter, viewModel::onEvent)

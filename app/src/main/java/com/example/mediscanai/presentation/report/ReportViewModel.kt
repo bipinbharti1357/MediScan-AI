@@ -7,6 +7,8 @@ import com.example.mediscanai.core.AppError
 import com.example.mediscanai.core.resultOf
 import com.example.mediscanai.core.toAppError
 import com.example.mediscanai.domain.model.MedicalReport
+import com.example.mediscanai.domain.model.Person
+import com.example.mediscanai.domain.repository.PeopleRepository
 import com.example.mediscanai.domain.repository.ReportRepository
 import com.example.mediscanai.domain.usecase.DeleteReportUseCase
 import com.example.mediscanai.domain.usecase.ObserveReportUseCase
@@ -32,6 +34,7 @@ sealed interface ReportUiState {
 
 sealed interface ReportEvent {
     data class SaveNotes(val notes: String) : ReportEvent
+    data class MoveTo(val person: Person) : ReportEvent
     data object Delete : ReportEvent
     data object MessageShown : ReportEvent
 }
@@ -43,6 +46,7 @@ class ReportViewModel @Inject constructor(
     observeReport: ObserveReportUseCase,
     private val deleteReport: DeleteReportUseCase,
     private val reports: ReportRepository,
+    people: PeopleRepository,
 ) : ViewModel() {
 
     private val reportId: Long = checkNotNull(savedState[Routes.REPORT_ID])
@@ -58,11 +62,21 @@ class ReportViewModel @Inject constructor(
         .catch { emit(ReportUiState.Error(it.toAppError().userMessage)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportUiState.Loading)
 
+    /** Empty while loading or when unavailable; the report itself can still be shown. */
+    val people: StateFlow<List<Person>> = people.observePeople()
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     fun onEvent(event: ReportEvent) {
         when (event) {
             is ReportEvent.SaveNotes -> viewModelScope.launch {
                 resultOf { reports.updateNotes(reportId, event.notes.trim()) }
                     .onSuccess { mutableMessage.value = "Notes saved" }
+                    .onFailure { mutableMessage.value = it.toAppError().userMessage }
+            }
+            is ReportEvent.MoveTo -> viewModelScope.launch {
+                resultOf { reports.moveToPerson(reportId, event.person.id) }
+                    .onSuccess { mutableMessage.value = "Moved to ${event.person.name}" }
                     .onFailure { mutableMessage.value = it.toAppError().userMessage }
             }
             ReportEvent.Delete -> viewModelScope.launch {

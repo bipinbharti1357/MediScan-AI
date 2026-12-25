@@ -69,6 +69,7 @@ fun ReviewScreen(
     onBack: () -> Unit,
     onExpired: () -> Unit,
     onSaved: (Long) -> Unit,
+    onManagePeople: () -> Unit,
     viewModel: ReviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -88,7 +89,7 @@ fun ReviewScreen(
                 Modifier.padding(padding), "Go to home", onExpired,
             )
         } else {
-            ReviewContent(state, padding, viewModel::onEvent)
+            ReviewContent(state, padding, onManagePeople, viewModel::onEvent)
         }
     }
     state.editing?.let { EditSheet(it, isNew = state.parameters.none { p -> p.id == it.id }, viewModel::onEvent) }
@@ -112,7 +113,7 @@ private fun AnalyzeBar(state: ReviewUiState, onAnalyze: () -> Unit) {
 }
 
 @Composable
-private fun ReviewContent(state: ReviewUiState, padding: PaddingValues, onEvent: (ReviewEvent) -> Unit) {
+private fun ReviewContent(state: ReviewUiState, padding: PaddingValues, onManagePeople: () -> Unit, onEvent: (ReviewEvent) -> Unit) {
     var showText by remember { mutableStateOf(false) }
     LazyColumn(
         Modifier.padding(padding),
@@ -123,7 +124,7 @@ private fun ReviewContent(state: ReviewUiState, padding: PaddingValues, onEvent:
         if (!state.looksLikeLabReport) {
             item { NoticeCard("This doesn't look like a lab report. You can still add results yourself.", icon = Icons.Outlined.WarningAmber) }
         }
-        item { ReportFields(state, onEvent) }
+        item { ReportFields(state, onManagePeople, onEvent) }
         item { SectionTitle("Results (${state.parameters.size})") }
         if (state.testsWithoutResult.isNotEmpty()) {
             item {
@@ -165,10 +166,25 @@ private fun ReviewContent(state: ReviewUiState, padding: PaddingValues, onEvent:
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReportFields(state: ReviewUiState, onEvent: (ReviewEvent) -> Unit) {
+private fun ReportFields(state: ReviewUiState, onManagePeople: () -> Unit, onEvent: (ReviewEvent) -> Unit) {
+    var personOpen by remember { mutableStateOf(false) }
     var typeOpen by remember { mutableStateOf(false) }
     var dateOpen by remember { mutableStateOf(false) }
     AppCard {
+        ExposedDropdownMenuBox(personOpen, { personOpen = it }) {
+            OutlinedTextField(
+                state.person?.name.orEmpty(), {}, Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                readOnly = true, label = { Text("Whose report is this?") },
+                supportingText = { Text("Check the name on the report. Trends are kept separate for each person.") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(personOpen) },
+            )
+            ExposedDropdownMenu(personOpen, { personOpen = false }) {
+                state.people.forEach { person ->
+                    DropdownMenuItem({ Text(person.name) }, { onEvent(ReviewEvent.PersonChanged(person)); personOpen = false })
+                }
+                DropdownMenuItem({ Text("Add or manage people") }, { personOpen = false; onManagePeople() })
+            }
+        }
         OutlinedTextField(
             state.title, { onEvent(ReviewEvent.TitleChanged(it)) }, Modifier.fillMaxWidth(),
             label = { Text("Report name") }, singleLine = true,

@@ -1,6 +1,7 @@
 package com.example.mediscanai.domain.usecase
 
 import com.example.mediscanai.core.AppError
+import com.example.mediscanai.core.resultOf
 import com.example.mediscanai.domain.analysis.StatusEvaluator
 import com.example.mediscanai.domain.analysis.SummaryGenerator
 import com.example.mediscanai.domain.model.MedicalParameter
@@ -40,6 +41,7 @@ class AnalyzeAndSaveReportUseCase @Inject constructor(
 ) {
     /** @return id of the saved report */
     suspend operator fun invoke(
+        personId: Long,
         title: String,
         type: ReportType,
         date: LocalDate,
@@ -60,6 +62,7 @@ class AnalyzeAndSaveReportUseCase @Inject constructor(
         val pages = if (settings.settings.first().keepPageImages) draft.pages else emptyList()
         val id = reports.save(
             MedicalReport(
+                personId = personId,
                 title = title.trim().ifBlank { draft.suggestedTitle },
                 type = type,
                 reportDate = date,
@@ -72,6 +75,9 @@ class AnalyzeAndSaveReportUseCase @Inject constructor(
             pages,
         )
         drafts.clear()
+        // Otherwise the new report would seem to be missing from the home screen. The report is already
+        // saved, so a failure here must not look like a failed save.
+        resultOf { settings.update { it.copy(activePersonId = personId) } }
         return id
     }
 }

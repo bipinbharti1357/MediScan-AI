@@ -47,8 +47,9 @@ class ParameterViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<ParameterUiState> = observeReport(reportId)
         .flatMapLatest { report ->
-            val parameter = report?.parameters?.find { it.id == parameterId } ?: throw AppError.NotFound()
-            val trend = parameter.key?.let { observeTrend(it, parameter.unit) } ?: flowOf(Trend(emptyList(), 0))
+            if (report == null) throw AppError.NotFound()
+            val parameter = report.parameters.find { it.id == parameterId } ?: throw AppError.NotFound()
+            val trend = parameter.key?.let { observeTrend(report.personId, it, parameter.unit) } ?: flowOf(Trend(emptyList(), 0))
             trend.map<Trend, ParameterUiState> {
                 ParameterUiState.Ready(parameter, ParameterCatalog.find(parameter.key), it)
             }

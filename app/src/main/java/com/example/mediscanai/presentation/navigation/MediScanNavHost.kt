@@ -24,6 +24,7 @@ import com.example.mediscanai.presentation.history.HistoryScreen
 import com.example.mediscanai.presentation.home.HomeScreen
 import com.example.mediscanai.presentation.onboarding.OnboardingScreen
 import com.example.mediscanai.presentation.onboarding.SplashScreen
+import com.example.mediscanai.presentation.people.PeopleScreen
 import com.example.mediscanai.presentation.report.AnalysisScreen
 import com.example.mediscanai.presentation.report.DetailsScreen
 import com.example.mediscanai.presentation.report.ParameterScreen
@@ -93,6 +94,7 @@ fun MediScanNavHost(onboarded: Boolean?, onOnboardingDone: () -> Unit) {
                 onScan = { go(Routes.CAMERA) },
                 onReport = { go(Routes.details(it)) },
                 onSeeAll = { go(Routes.HISTORY) },
+                onManagePeople = { go(Routes.PEOPLE) },
                 bottomBar = { BottomBar(TopLevel.HOME, nav) },
             )
         }
@@ -100,12 +102,18 @@ fun MediScanNavHost(onboarded: Boolean?, onOnboardingDone: () -> Unit) {
             HistoryScreen(
                 onReport = { go(Routes.details(it)) },
                 onUpload = { go(Routes.UPLOAD) },
+                onManagePeople = { go(Routes.PEOPLE) },
                 bottomBar = { BottomBar(TopLevel.HISTORY, nav) },
             )
         }
         composable(Routes.SETTINGS) {
-            SettingsScreen(onPrivacy = { go(Routes.PRIVACY) }, bottomBar = { BottomBar(TopLevel.SETTINGS, nav) })
+            SettingsScreen(
+                onPeople = { go(Routes.PEOPLE) },
+                onPrivacy = { go(Routes.PRIVACY) },
+                bottomBar = { BottomBar(TopLevel.SETTINGS, nav) },
+            )
         }
+        composable(Routes.PEOPLE) { PeopleScreen(back) }
         composable(Routes.PRIVACY) { PrivacyScreen(back) }
 
         composable(Routes.UPLOAD) {
@@ -123,6 +131,7 @@ fun MediScanNavHost(onboarded: Boolean?, onOnboardingDone: () -> Unit) {
             ReviewScreen(
                 onBack = back,
                 onExpired = ::home,
+                onManagePeople = { go(Routes.PEOPLE) },
                 onSaved = { id -> nav.navigate(Routes.analysis(id)) { popUpTo(Routes.HOME) } },
             )
         }

@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.mediscanai.core.resultOf
 import com.example.mediscanai.core.toAppError
+import com.example.mediscanai.domain.model.Person
 import com.example.mediscanai.domain.model.ReportType
 import com.example.mediscanai.domain.repository.DraftRepository
 import com.example.mediscanai.domain.usecase.AnalyzeAndSaveReportUseCase
+import com.example.mediscanai.domain.usecase.ObservePeopleUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -20,6 +22,9 @@ import kotlinx.coroutines.launch
 
 data class ReviewUiState(
     val expired: Boolean = false,
+    val people: List<Person> = emptyList(),
+    /** Who the report belongs to. Null until the people are loaded. */
+    val person: Person? = null,
     val title: String = "",
     val type: ReportType = ReportType.GENERAL,
     val date: LocalDate,
@@ -33,10 +38,11 @@ data class ReviewUiState(
     val error: String? = null,
 ) {
     val attentionCount: Int get() = parameters.count { it.needsAttention }
-    val canAnalyze: Boolean get() = parameters.isNotEmpty() && attentionCount == 0 && !isSaving
+    val canAnalyze: Boolean get() = parameters.isNotEmpty() && attentionCount == 0 && person != null && !isSaving
 }
 
 sealed interface ReviewEvent {
+    data class PersonChanged(val person: Person) : ReviewEvent
     data class TitleChanged(val title: String) : ReviewEvent
     data class TypeChanged(val type: ReportType) : ReviewEvent
     data class DateChanged(val date: LocalDate) : ReviewEvent
@@ -56,6 +62,7 @@ sealed interface ReviewEvent {
 class ReviewViewModel @Inject constructor(
     drafts: DraftRepository,
     private val analyzeAndSave: AnalyzeAndSaveReportUseCase,
+    observePeople: ObservePeopleUseCase,
     clock: Clock,
 ) : ViewModel() {
 
@@ -83,12 +90,23 @@ class ReviewViewModel @Inject constructor(
                 rawRows = extraction.rows,
             ),
         )
+        viewModelScope.launch {
+            resultOf {
+                observePeople().collect { people ->
+                    // Keeps the user's choice, including after a rename on the people screen.
+                    mutableState.update { s ->
+                        s.copy(people = people.all, person = people.all.find { it.id == s.person?.id } ?: people.active)
+                    }
+                }
+            }.onFailure { e -> mutableState.update { it.copy(error = e.toAppError().userMessage) } }
+        }
     }
 
     val state = mutableState.asStateFlow()
 
     fun onEvent(event: ReviewEvent) {
         when (event) {
+            is ReviewEvent.PersonChanged -> mutableState.update { it.copy(person = event.person) }
             is ReviewEvent.TitleChanged -> mutableState.update { it.copy(title = event.title.take(MAX_TITLE)) }
             is ReviewEvent.TypeChanged -> mutableState.update { it.copy(type = event.type) }
             is ReviewEvent.DateChanged -> mutableState.update { it.copy(date = event.date, dateWasFound = true) }
@@ -120,10 +138,11 @@ class ReviewViewModel @Inject constructor(
 
     private fun analyze() {
         val s = mutableState.value
-        if (!s.canAnalyze) return
+        val person = s.person
+        if (!s.canAnalyze || person == null) return
         mutableState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            resultOf { analyzeAndSave(s.title, s.type, s.date, s.parameters.mapNotNull { it.toReviewed() }) }
+            resultOf { analyzeAndSave(person.id, s.title, s.type, s.date, s.parameters.mapNotNull { it.toReviewed() }) }
                 .onSuccess { savedChannel.send(it) } // Stays "saving" so a second tap can't store it twice.
                 .onFailure { e -> mutableState.update { it.copy(isSaving = false, error = e.toAppError().userMessage) } }
         }

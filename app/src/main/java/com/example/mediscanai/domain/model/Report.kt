@@ -95,6 +95,7 @@ data class MedicalParameter(
 
 data class MedicalReport(
     val id: Long = 0,
+    val personId: Long,
     val title: String,
     val type: ReportType,
     val reportDate: LocalDate,

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.mediscanai.domain.model.AppSettings
 import com.example.mediscanai.domain.model.ThemeMode
@@ -31,6 +32,7 @@ class SettingsRepositoryImpl @Inject constructor(
             p[ENHANCE] = s.enhanceImages
             p[KEEP_PAGES] = s.keepPageImages
             p[BLOCK_SCREENSHOTS] = s.blockScreenshots
+            if (s.activePersonId == null) p.remove(ACTIVE_PERSON) else p[ACTIVE_PERSON] = s.activePersonId
         }
     }
 
@@ -41,6 +43,7 @@ class SettingsRepositoryImpl @Inject constructor(
             enhanceImages = p[ENHANCE] ?: d.enhanceImages,
             keepPageImages = p[KEEP_PAGES] ?: d.keepPageImages,
             blockScreenshots = p[BLOCK_SCREENSHOTS] ?: d.blockScreenshots,
+            activePersonId = p[ACTIVE_PERSON],
         )
     }
 
@@ -50,5 +53,6 @@ class SettingsRepositoryImpl @Inject constructor(
         val ENHANCE = booleanPreferencesKey("enhance_images")
         val KEEP_PAGES = booleanPreferencesKey("keep_page_images")
         val BLOCK_SCREENSHOTS = booleanPreferencesKey("block_screenshots")
+        val ACTIVE_PERSON = longPreferencesKey("active_person_id")
     }
 }

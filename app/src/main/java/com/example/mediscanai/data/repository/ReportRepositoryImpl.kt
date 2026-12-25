@@ -1,6 +1,5 @@
 package com.example.mediscanai.data.repository
 
-import android.database.SQLException
 import androidx.room.withTransaction
 import com.example.mediscanai.core.AppError
 import com.example.mediscanai.core.IoDispatcher
@@ -16,8 +15,6 @@ import com.example.mediscanai.domain.model.TrendPoint
 import com.example.mediscanai.domain.repository.ReportRepository
 import dagger.Lazy
 import java.io.File
-import java.io.IOException
-import java.security.GeneralSecurityException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -41,20 +38,20 @@ class ReportRepositoryImpl @Inject constructor(
     private fun <T> observe(block: (MediScanDatabase) -> Flow<T>): Flow<T> =
         flow { emitAll(block(database.get())) }.flowOn(io)
 
-    override fun observeReports(filter: ReportFilter): Flow<List<ReportSummaryItem>> = observe { db ->
+    override fun observeReports(personId: Long, filter: ReportFilter): Flow<List<ReportSummaryItem>> = observe { db ->
         val query = filter.query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        db.reportDao().observeSummaries(query, filter.from, filter.to, filter.type, NO_LIMIT).map { rows -> rows.map { it.toDomain() } }
+        db.reportDao().observeSummaries(personId, query, filter.from, filter.to, filter.type, NO_LIMIT).map { rows -> rows.map { it.toDomain() } }
     }
 
-    override fun observeRecent(limit: Int): Flow<List<ReportSummaryItem>> = observe { db ->
-        db.reportDao().observeSummaries("", null, null, null, limit).map { rows -> rows.map { it.toDomain() } }
+    override fun observeRecent(personId: Long, limit: Int): Flow<List<ReportSummaryItem>> = observe { db ->
+        db.reportDao().observeSummaries(personId, "", null, null, null, limit).map { rows -> rows.map { it.toDomain() } }
     }
 
     override fun observeReport(id: Long): Flow<MedicalReport?> =
         observe { db -> db.reportDao().observeReport(id).map { it?.toDomain() } }
 
-    override fun observeStats(): Flow<DashboardStats> = observe { db ->
-        combine(db.reportDao().observeTypeCounts(), db.parameterDao().observeStatusCounts()) { types, statuses ->
+    override fun observeStats(personId: Long): Flow<DashboardStats> = observe { db ->
+        combine(db.reportDao().observeTypeCounts(personId), db.parameterDao().observeStatusCounts(personId)) { types, statuses ->
             val byStatus = statuses.associate { it.status to it.count }
             DashboardStats(
                 reportCount = types.sumOf { it.count },
@@ -68,12 +65,13 @@ class ReportRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun observeTrend(parameterKey: String): Flow<List<TrendPoint>> =
-        observe { db -> db.parameterDao().observeTrend(parameterKey).map { rows -> rows.map { it.toDomain() } } }
+    override fun observeTrend(personId: Long, parameterKey: String): Flow<List<TrendPoint>> =
+        observe { db -> db.parameterDao().observeTrend(personId, parameterKey).map { rows -> rows.map { it.toDomain() } } }
 
     override suspend fun save(report: MedicalReport, pages: List<DraftPage>): Long = storage {
         val db = database.get()
         val id = db.withTransaction {
+            db.requirePerson(report.personId)
             val id = db.reportDao().insertReport(report.toEntity())
             db.parameterDao().insertAll(report.parameters.mapIndexed { i, p -> p.toEntity(id, i) })
             report.analysis?.let { db.analysisDao().insert(it.toEntity(id)) }
@@ -94,6 +92,14 @@ class ReportRepositoryImpl @Inject constructor(
     override suspend fun updateNotes(id: Long, notes: String) =
         storage { database.get().reportDao().updateNotes(id, notes) }
 
+    override suspend fun moveToPerson(id: Long, personId: Long) = storage {
+        val db = database.get()
+        db.withTransaction {
+            db.requirePerson(personId)
+            db.reportDao().updatePerson(id, personId)
+        }
+    }
+
     override suspend fun delete(id: Long) = storage {
         database.get().reportDao().delete(id)
         pageStore.delete(id)
@@ -106,16 +112,11 @@ class ReportRepositoryImpl @Inject constructor(
 
     override suspend fun loadPage(reportId: Long, index: Int): ByteArray? = storage { pageStore.read(reportId, index) }
 
-    private suspend fun <T> storage(block: suspend () -> T): T = withContext(io) {
-        try {
-            block()
-        } catch (e: SQLException) {
-            throw AppError.Storage(e)
-        } catch (e: IOException) {
-            throw AppError.Storage(e)
-        } catch (e: GeneralSecurityException) {
-            throw AppError.Storage(e)
-        }
+    private suspend fun <T> storage(block: suspend () -> T): T = storageCall(io, block)
+
+    /** Call inside a transaction. */
+    private suspend fun MediScanDatabase.requirePerson(id: Long) {
+        if (personDao().all().none { it.id == id }) throw AppError.PersonNotFound()
     }
 
     private companion object { const val NO_LIMIT = -1 }
